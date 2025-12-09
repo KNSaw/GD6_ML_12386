@@ -7,7 +7,8 @@ import plotly.express as px
 
 st.set_page_config(page_title="Premium Clustering App", layout="wide")
 
-st.markdown("""
+st.markdown(
+    """
     <style>
     .stApp {
         background: linear-gradient(to bottom right, #0f172a, #1e293b);
@@ -20,7 +21,7 @@ st.markdown("""
         box-shadow: 0px 4px 15px rgba(0,0,0,0.25);
         margin-bottom: 20px;
     }
-    .stButton>button (
+    .stButton>button {
         background-color: #3b82f6;
         color: white;
         padding: 10px 20px;
@@ -32,7 +33,7 @@ st.markdown("""
     }
     .stTabs [data-baseweb="tab"] {
         background-color: #1e293b !important;
-        color: white limportant;
+        color: white !important;
         border-radius: 8px !important;
         padding: 8px 16px !important;
     }
@@ -40,25 +41,32 @@ st.markdown("""
         background-color: #3b82f6 !important;
     }
     </style>
-    """, unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True,
+)
 
-st.markdown("""
+st.markdown(
+    """
 <h1 style="text-align:center; color:#fff; font-weight:700;">
 💎 Premium Clustering App
 </h1>
 <p style="text-align:center; color:#cbd5e1;">
 KMeans + DBSCAN • Prediction • Outlier Detection • 2D & 3D Visualization
 </p>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 # ================================================
 #                     TAB SETUP
 # ================================================
-tab1, tab2, tab3 = st.tabs([
-    "🟢 Kmeans – Blobs (with Outlier Detection)",
-    "🔵 DBSCAN – Moons",
-    "ℹ️ Informasi Model & Dataset"
-])
+tab1, tab2, tab3 = st.tabs(
+    [
+        "🟢 Kmeans – Blobs (with Outlier Detection)",
+        "🔵 DBSCAN – Moons",
+        "ℹ️ Informasi Model & Dataset",
+    ]
+)
 
 # ================================================
 #     TAB 1 – KMEANS MAKE BLOBS (PREMIUM)
@@ -67,8 +75,9 @@ with tab1:
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.subheader("🟢 K-Means Clustering – Make Blobs")
 
-    st.info("""
-    🧪📌 Informasi Praktikan**
+    st.info(
+        """
+    🧪📌 Informasi Praktikan
 
     **Rentang nilai dataset Make Blobs:**
     - Feature 1: **–2.5 ➜ 8.0**
@@ -76,9 +85,10 @@ with tab1:
 
     Namun *rentang fitur bukan batas cluster*!
     Outlier ditentukan oleh **jarak terhadap centroid**.
-    """)
+    """
+    )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
     # Dataset
     X_blobs, _ = make_blobs(
@@ -87,17 +97,18 @@ with tab1:
         centers=3,
         cluster_std=0.5,
         shuffle=True,
-        random_state=0
+        random_state=0,
     )
 
     # Clustering
-    kmeans = KMeans(n_clusters=3, random_state=0)
+    kmeans = KMeans(n_clusters=3, random_state=0, n_init=10)
     labels_blobs = kmeans.fit_predict(X_blobs)
     centers = kmeans.cluster_centers_
 
-# Layout
+    # Layout
     col1, col2 = st.columns([1, 2])
 
+    # ---------- LEFT PANEL: Predict ----------
     with col1:
         st.markdown('<div class="card">', unsafe_allow_html=True)
         st.subheader("🤖 Predict Cluster")
@@ -113,18 +124,20 @@ with tab1:
         new_dist = None
 
         if st.button("Predict (KMeans)", key="predict_blobs"):
-
             new_label = int(kmeans.predict(new_point)[0])
             centroid = centers[new_label]
 
             # Hitung jarak ke centroid
             cluster_pts = X_blobs[labels_blobs == new_label]
-            distances = np.linalg.norm(cluster_pts - centroid, axis=1)
+            if len(cluster_pts) > 0:
+                distances = np.linalg.norm(cluster_pts - centroid, axis=1)
+                threshold = distances.mean() + 2 * distances.std()
+            else:
+                threshold = 0.0
 
-            threshold = distances.mean() + 2 * distances.std()
-            new_dist = np.linalg.norm(new_point - centroid)
+            new_dist = float(np.linalg.norm(new_point - centroid))
 
-            if new_dist > threshold:
+            if threshold is not None and new_dist > threshold:
                 is_outlier = True
                 st.error("⚠️ OUTLIER – terlalu jauh dari centroid!")
             else:
@@ -132,18 +145,19 @@ with tab1:
 
             st.info(f"Jarak: {new_dist:.3f} | Threshold: {threshold:.3f}")
 
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
 
+    # ---------- RIGHT PANEL: Visualisasi 2D ----------
     with col2:
         st.markdown('<div class="card">', unsafe_allow_html=True)
-        st. subheader(" 2D Visualization KMeans")
+        st.subheader("2D Visualization KMeans")
 
         fig2d = px.scatter(
             x=X_blobs[:, 0],
             y=X_blobs[:, 1],
             color=labels_blobs.astype(str),
             template="plotly_dark",
-            title="KMeans Clustering (Make Blobs)"
+            title="KMeans Clustering (Make Blobs)",
         )
 
         fig2d.add_scatter(
@@ -151,34 +165,38 @@ with tab1:
             y=centers[:, 1],
             mode="markers",
             marker=dict(size=12, color="white", symbol="x"),
-            name="Centroids"
+            name="Centroids",
         )
-        # Prediction point
+
         if new_label is not None:
+            # titik prediksi
             fig2d.add_scatter(
-            x= [f1], y= [f2],
-            mode="markers",
-            marker=dict(size=22, color="red"),
-            name="Predicted Point"
-        )
-        fig2d.add_shape (
-            type="circle",
-            xref="x", yref="y",
-            x0=centroid[0] - threshold,
-            y0=centroid [1] - threshold,
-            x1=centroid [0] + threshold,
-            y1=centroid [1] + threshold,
-            line=dict(color="yellow", width=2, dash="dash"),
-            name="Cluster Radius"
-        )
-        st.plotly_chart (fig2d, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+                x=[f1],
+                y=[f2],
+                mode="markers",
+                marker=dict(size=22, color="red"),
+                name="Predicted Point"
+            )
 
-        st.markdown('<div class="card">', unsafe_allow_html=True)
-        st. subheader(" 3D Visualization KMeans")
+            # Tambahkan radius cluster HANYA kalau centroid & threshold valid
+            if centroid is not None and threshold is not None:
+                fig2d.add_shape(
+                    type="circle",
+                    xref="x", yref="y",
+                    x0=centroid[0] - threshold,
+                    y0=centroid[1] - threshold,
+                    x1=centroid[0] + threshold,
+                    y1=centroid[1] + threshold,
+                    line=dict(color="yellow", width=2, dash="dash"),
+                )
 
+
+        st.plotly_chart(fig2d, use_container_width=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    # ---------- 3D Visualization (di bawah) ----------
     st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.subheader("📈 3D Visualization – KMeans")
+    st.subheader("📈 3D Visualization – KMeans (Z=0)")
 
     fig3d = px.scatter_3d(
         x=X_blobs[:, 0],
@@ -186,26 +204,26 @@ with tab1:
         z=np.zeros(len(X_blobs)),
         color=labels_blobs.astype(str),
         template="plotly_dark",
-        title="3D KMeans Clustering"
+        title="3D KMeans Clustering",
     )
 
-    # Tambahkan titik prediksi jika tersedia
     if new_label is not None:
         fig3d.add_scatter3d(
-            x=[f1], y=[f2], z=[0],
-            mode="markers",
-            marker=dict(size=12, color="red"),
-            name="New Point"
+            x=[f1], y=[f2], z=[0], mode="markers", marker=dict(size=12, color="red"), name="New Point"
         )
 
     st.plotly_chart(fig3d, use_container_width=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
+# ================================================
+#                TAB 2 – DBSCAN MOONS
+# ================================================
 with tab2:
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.subheader("🌙 DBSCAN Clustering – Make Moons")
 
-    st.info("""
+    st.info(
+        """
     **📌 Informasi Praktikan**
 
     Rentang dataset Make Moons:
@@ -213,9 +231,10 @@ with tab2:
     - Feature 2: **-0.5 → 1.5**
 
     DBSCAN otomatis memberi label **-1** untuk OUTLIER.
-    """)
+    """
+    )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
 
     # Dataset dan clustering
     X_moons, _ = make_moons(n_samples=300, noise=0.07, random_state=0)
@@ -236,16 +255,18 @@ with tab2:
         moon_label = None
 
         if st.button("Predict (DBSCAN)", key="predict_moon"):
+            # karena DBSCAN tidak punya predict, kita re-fit pada data yang ditambahkan
             stacked = np.vstack([X_moons, new_moon])
-            moon_label = db.fit_predict(stacked)[-1]
+            moon_label = DBSCAN(eps=0.2, min_samples=5).fit_predict(stacked)[-1]
 
             if moon_label == -1:
                 st.error("🚫 OUTLIER / NOISE")
             else:
                 st.success(f"Cluster = {moon_label}")
 
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
 
+    # Panel Visualisasi
     with colB:
         st.markdown('<div class="card">', unsafe_allow_html=True)
         st.subheader("🪐 2D Visualization – DBSCAN")
@@ -255,19 +276,16 @@ with tab2:
             y=X_moons[:, 1],
             color=labels_moons.astype(str),
             template="plotly_dark",
-            title="DBSCAN Clustering (Make Moons)"
+            title="DBSCAN Clustering (Make Moons)",
         )
 
         if moon_label is not None:
             fig2_moon.add_scatter(
-                x=[m1], y=[m2],
-                mode="markers",
-                marker=dict(size=20, color="red"),
-                name="New Point"
+                x=[m1], y=[m2], mode="markers", marker=dict(size=20, color="red"), name="New Point"
             )
 
         st.plotly_chart(fig2_moon, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown('<div class="card">', unsafe_allow_html=True)
         st.subheader("🪐 3D Visualization – DBSCAN")
@@ -278,25 +296,26 @@ with tab2:
             z=np.zeros(len(X_moons)),
             color=labels_moons.astype(str),
             template="plotly_dark",
-            title="3D DBSCAN Clustering"
+            title="3D DBSCAN Clustering",
         )
 
         if moon_label is not None:
             fig3_moon.add_scatter3d(
-                x=[m1], y=[m2], z=[0],
-                mode="markers",
-                marker=dict(size=12, color="red"),
-                name="New Point"
+                x=[m1], y=[m2], z=[0], mode="markers", marker=dict(size=12, color="red"), name="New Point"
             )
 
         st.plotly_chart(fig3_moon, use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-    
+        st.markdown("</div>", unsafe_allow_html=True)
+
+# ================================================
+#                    TAB 3 – INFO
+# ================================================
 with tab3:
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.subheader("ℹ️ Informasi Model, Dataset, dan Pickle")
 
-    st.markdown("""
+    st.markdown(
+        """
     ### ❓ Mengapa Tidak Menggunakan Pickle?
 
     Dataset sintetis (`make_blobs` dan `make_moons`) **berubah setiap run**, sehingga:
@@ -339,6 +358,7 @@ with tab3:
     - Dataset sintetis ➔ latih langsung dalam app
     - Dataset asli ➔ boleh pickle
     - Model terbaik ➔ bergantung bentuk data (*No Free Lunch*)
-    """)
+    """
+    )
 
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
